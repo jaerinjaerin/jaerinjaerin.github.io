@@ -1,0 +1,41 @@
+/* 자료구조 실습 공통 조각: 메모리 칸, 카운터, 증가 그래프 */
+.ds-cells { display: flex; flex-wrap: wrap; gap: 4px; }
+.ds-cell { display: grid; grid-template-rows: auto 1fr; min-width: 40px; border: 1.5px solid var(--border); border-radius: 3px; background: var(--surface); text-align: center; font-family: var(--mono); transition: background .2s, border-color .2s; }
+.ds-idx { font-size: 11px; color: var(--muted); border-bottom: 1px solid var(--border); padding: 1px 4px; }
+.ds-val { font-size: 15px; font-weight: 700; padding: 6px 4px; min-height: 1.6em; }
+.ds-cell[data-st="scan"] { background: var(--warn-bg); border-color: var(--warn); }
+.ds-cell[data-st="hit"] { background: var(--ok-bg); border-color: var(--ok); }
+.ds-cell[data-st="out"] { background: var(--err-bg); border-color: var(--err); text-decoration: line-through; }
+.ds-cell[data-st="moved"] { background: var(--warn-bg); border-color: var(--warn); box-shadow: inset 4px 0 0 var(--warn); }
+.ds-cell[data-st="front"] { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
+.ds-cell[data-st="empty"] { border-style: dashed; opacity: .5; }
+.ds-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; }
+.ds-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.ds-legend i { display: inline-block; width: 12px; height: 12px; border: 1.5px solid var(--border); border-radius: 2px; }
+.ds-legend i[data-st="scan"], .ds-legend i[data-st="moved"] { background: var(--warn-bg); border-color: var(--warn); }
+.ds-legend i[data-st="hit"] { background: var(--ok-bg); border-color: var(--ok); }
+.ds-legend i[data-st="out"] { background: var(--err-bg); border-color: var(--err); }
+.ds-legend i[data-st="front"] { border-color: var(--accent); }
+.ds-counter { display: flex; align-items: baseline; gap: 10px; }
+.ds-plus { font-family: var(--mono); font-weight: 800; color: var(--warn); }
+.ds-block-wrap { display: grid; grid-template-columns: 56px 1fr; align-items: center; gap: 6px; margin-bottom: 4px; }
+.ds-block[data-gone="true"] { opacity: .35; }
+.ds-chart { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; height: 150px; align-items: end; }
+.ds-bar-col { display: grid; grid-template-rows: 1fr auto; height: 100%; gap: 2px; }
+.ds-bars { display: flex; align-items: flex-end; gap: 1px; height: 100%; }
+.ds-bars i, .ds-legend i.b-list, .ds-legend i.b-set { display: block; }
+.ds-bars i { flex: 1; min-height: 2px; border-radius: 2px 2px 0 0; }
+.b-list { background: var(--err); border-color: var(--err) !important; }
+.b-set { background: var(--accent); border-color: var(--accent) !important; }
+.ds-bar-n { text-align: center; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ds-bar-col[data-cur="true"] .ds-bar-n { color: #172235; font-weight: 800; background: var(--marker); border-radius: 2px; }
+.ds-measure { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.ds-measure th, .ds-measure td { padding: 4px 6px; border-bottom: 1px solid var(--rule); text-align: right; }
+.ds-measure th:first-child, .ds-measure td:first-child { text-align: left; }
+@media (max-width: 767px) {
+  .ds-cell { min-width: 34px; }
+  .ds-val { font-size: 13px; padding: 4px 2px; }
+  .ds-chart { height: 120px; }
+  .ds-block-wrap { grid-template-columns: 48px 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .ds-cell { transition: none; } }

@@ -1,0 +1,9 @@
+---
+import '../../labs/engine/step-lab.css';
+import '../../labs/ds/ds.css';
+---
+<div data-lab="pop-front"><noscript>이 실습은 JavaScript가 필요합니다.</noscript></div>
+<script>
+  import { mountPopFrontLab } from '../../labs/ds/pop-front';
+  document.querySelectorAll<HTMLElement>('[data-lab="pop-front"]').forEach((el) => mountPopFrontLab(el));
+</script>

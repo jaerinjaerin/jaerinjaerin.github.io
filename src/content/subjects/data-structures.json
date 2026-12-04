@@ -1,0 +1,16 @@
+{
+  "title": "자료구조",
+  "icon": "DS",
+  "field": "컴퓨터 과학 기초",
+  "area": "자료구조",
+  "order": 2,
+  "description": "코딩테스트를 목표로, 데이터를 담는 방식이 연산 비용을 어떻게 바꾸는지 배웁니다. 메모리 안에서 일어나는 일을 시뮬레이션으로 보고, Python으로 직접 구현한 뒤 내장 도구(list, deque, dict, set, heapq)로 실제 문제를 풉니다.",
+  "units": [
+    { "id": "basics", "title": "기초: 복잡도와 메모리" },
+    { "id": "linear", "title": "선형 구조: 배열, 스택, 큐" },
+    { "id": "hash", "title": "해시" },
+    { "id": "tree", "title": "트리와 힙" },
+    { "id": "graph", "title": "그래프와 유니온 파인드" },
+    { "id": "advanced", "title": "코딩테스트 고급 구조: 트라이, 세그먼트 트리" }
+  ]
+}

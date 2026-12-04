@@ -1,0 +1,9 @@
+---
+import '../../labs/engine/step-lab.css';
+import '../../labs/ds/ds.css';
+---
+<div data-lab="search-cost"><noscript>이 실습은 JavaScript가 필요합니다.</noscript></div>
+<script>
+  import { mountSearchCostLab } from '../../labs/ds/search-cost';
+  document.querySelectorAll<HTMLElement>('[data-lab="search-cost"]').forEach((el) => mountSearchCostLab(el));
+</script>
