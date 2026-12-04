@@ -1,0 +1,400 @@
+---
+subject: oop
+order: 2
+unit: pillars
+title: "캡슐화와 정보 은닉 — 객체의 약속을 지키는 벽"
+summary: 캡슐화는 데이터를 숨기는 기술이 아니라 객체가 스스로 약속(불변식)을 지킬 수 있게 상태 변경의 통로를 하나로 모으는 설계입니다. 객체 다이어그램에 "벽"과 "문"을 그려 넣고, 벽이 뚫리는 세 가지 경우(공개 필드, 타입에만 있는 private, 새어 나간 참조)를 그림으로 찾아 고칩니다.
+goals:
+  - 캡슐화, 정보 은닉, 불변식, 인터페이스와 구현을 구분해 정의할 수 있다.
+  - 상태 변경이 공개 메서드라는 문으로만 일어날 때 불변식이 지켜지는 이유를 그림으로 설명할 수 있다.
+  - TypeScript의 private과 JavaScript의 #private이 지켜 주는 시점(컴파일 시와 실행 중)의 차이를 설명할 수 있다.
+  - 비공개 칸이 가리키는 객체의 참조가 바깥으로 새어 나가는 버그를 그림으로 찾고, 복사본이나 readonly 타입으로 고칠 수 있다.
+  - 무엇을 숨기고 무엇을 공개할지 "바뀔 가능성"을 기준으로 고를 수 있다.
+prerequisites:
+  - 1강 객체와 클래스 (객체 다이어그램, 참조, this)
+minutes: 75
+updated: 2026-12-04
+---
+import Layer from '../../../components/lesson/Layer.astro';
+import Callout from '../../../components/lesson/Callout.astro';
+import CodeWalk from '../../../components/lesson/CodeWalk.astro';
+import OopFigure from '../../../components/figures/OopFigure.astro';
+import EncWallLab from '../../../components/labs/EncWallLab.astro';
+import PrivFacesLab from '../../../components/labs/PrivFacesLab.astro';
+import Predict from '../../../components/lesson/Predict.astro';
+import BugHunt from '../../../components/lesson/BugHunt.astro';
+import Explain from '../../../components/lesson/Explain.astro';
+import Quiz from '../../../components/lesson/Quiz.astro';
+
+## 문제부터 봅시다
+
+은행 계좌 객체가 하나 있습니다. 입금은 `deposit` 메서드로만 하기로 했고, 그 메서드는 음수 입금을 막습니다. 그런데 어느 날 로그를 보니 잔액이 -999입니다. 입금 기록을 더해 보면 150인데 말이죠.
+
+<OopFigure model="enc" variant="public" at="end" fig="2-0" caption="잔액이 -999가 된 계좌. 기록 배열(A0)의 합은 150인데 balance 칸은 -999입니다. 누가, 어느 문으로 들어와서 바꿨을까요?" />
+
+1강의 그림에 이번에는 두 가지를 더 그려 넣겠습니다. **벽**(바깥에서 손댈 수 없는 칸)과 **문**(바깥이 요청을 보낼 수 있는 메서드)입니다. 이 강의를 마치면 그림에서 "벽에 난 구멍"을 찾아낼 수 있게 됩니다.
+
+<Layer n={1} />
+## 비유: 자판기
+
+자판기를 떠올려 보세요.
+
+- 바깥에 보이는 것은 **동전 투입구와 버튼**뿐입니다. 이것이 공개 인터페이스(문)입니다.
+- 금고, 재고, 판매 기록은 **잠긴 몸체 안**에 있습니다. 이것이 비공개 상태(벽 안쪽)입니다.
+- 버튼을 누르면 자판기가 스스로 "돈이 충분한가, 재고가 있는가"를 확인하고, 음료를 내주면서 재고와 판매 기록을 **함께** 바꿉니다. 그래서 "재고 감소 수 = 판매 기록 수"라는 약속이 늘 지켜집니다.
+
+누군가 몸체를 열고 재고를 손으로 빼 가면 이 약속이 깨집니다. 자판기는 그 사실조차 모릅니다.
+
+<Callout kind="limit" title="이 비유가 맞지 않는 지점">
+자판기의 벽은 강철이라 한 종류뿐입니다. 프로그램의 벽은 두 종류가 있습니다. 하나는 <strong>타입 검사기만 지키는 벽</strong>(TypeScript의 <code>private</code>)이라 실행 중에는 사라지고, 다른 하나는 <strong>실행 중에도 엔진이 지키는 벽</strong>(JavaScript의 <code>#</code>)입니다. 또 자판기가 내준 음료는 자판기와 상관없지만, 객체가 바깥에 건넨 배열은 여전히 객체 안의 그 배열일 수 있습니다. 1강에서 본 "화살표가 복사되는" 현상 때문입니다. 벽이 튼튼해도 내준 화살표를 통해 안쪽이 뚫릴 수 있습니다.
+</Callout>
+
+<Layer n={2} />
+## 정확한 정의
+
+<OopFigure model="enc" variant="safe" at="잔액과 기록이 함께 바뀜" fig="2-1" caption="캡슐화된 계좌. 왼쪽 막대가 그어진 #balance와 #history는 벽 안쪽(비공개 칸)입니다. 바깥은 Account.prototype의 세 메서드(문)로만 요청을 보냅니다. deposit이 잔액과 기록을 함께 바꿔 150 = 100 + 50이 유지됩니다." />
+
+- **캡슐화(Encapsulation)**: 데이터와 그 데이터를 다루는 연산을 한 단위(객체)로 묶고, 그 단위의 공개 연산을 **상태를 바꾸는 유일한 통로**로 만드는 것입니다. 그림으로는 "칸은 벽 안에, 바깥과는 문으로만 연결"입니다.
+- **정보 은닉(Information Hiding)**: 바뀔 가능성이 높은 설계 결정(데이터를 어떻게 저장하는지, 어떤 알고리즘을 쓰는지)을 모듈 안에 숨기고, 잘 바뀌지 않는 인터페이스만 공개하는 **설계 원칙**입니다. 1972년 David Parnas가 정리했습니다.
+- **불변식(Invariant)**: 객체가 공개 메서드를 호출하기 전과 후에 항상 참이어야 하는 조건입니다. 계좌라면 "잔액 ≥ 0, 그리고 잔액 = 기록의 합계"입니다.
+- **인터페이스(Interface)와 구현(Implementation)**: 바깥에서 쓸 수 있는 부분(메서드 이름, 인자, 결과)이 인터페이스이고, 그것을 어떻게 해내는지가 구현입니다. 정보 은닉은 구현을 숨기고 인터페이스만 약속하는 것입니다. (TypeScript의 `interface` 키워드는 5강에서 따로 다룹니다.)
+- **접근 제어자(Access modifier)**: 벽을 만드는 문법 도구입니다. TypeScript의 `public`, `private`, `protected`와 JavaScript의 `#` 이름이 있습니다.
+
+세 용어의 관계를 정리하면 이렇습니다. **정보 은닉**은 "무엇을 숨길지 고르는 원칙", **캡슐화**는 "묶고 문을 하나로 모으는 설계", **접근 제어자**는 "그것을 강제하는 도구"입니다. 도구만 쓴다고 캡슐화가 되지는 않습니다. 이 강의의 함정 대부분이 이 차이에서 나옵니다.
+
+<Layer n={3} />
+## 왜 필요한가
+
+### 문이 여러 개면 약속을 지킬 수 없습니다
+
+Fig 2-0에서 잔액을 -999로 만든 줄은 `acc.balance = -999` 한 줄입니다. 이 줄은 프로그램 어디에나 있을 수 있습니다. 칸이 공개되어 있으면 **잔액을 바꾸는 문이 코드 전체에 흩어져 있는 셈**이라, 검사를 한곳에 둘 수 없고 버그가 났을 때 범인 후보가 프로그램 전체가 됩니다. 칸을 벽 안에 두고 문을 `deposit`과 `withdraw`로 모으면, 불변식을 깰 수 있는 코드는 클래스 안의 몇 줄로 줄어듭니다.
+
+### 숨겨 둔 것은 마음대로 바꿀 수 있습니다
+
+Parnas는 1972년 논문에서 같은 프로그램을 두 방식으로 나눠 비교했습니다. 처리 단계(입력 → 변환 → 정렬 → 출력)대로 모듈을 나누면 데이터 저장 형식을 바꿀 때 모든 모듈을 고쳐야 했습니다. 반면 "바뀔 만한 결정 하나를 숨기는 단위"로 나누면 그 결정이 바뀔 때 모듈 하나만 고치면 됐습니다.
+
+계좌로 바꿔 말하면 이렇습니다. 잔액을 `number`에서 소수점 오차가 없는 `bigint` 원 단위로 바꾸거나, 기록 배열을 데이터베이스로 옮기기로 했다고 합시다. 바깥 코드가 `acc.history`라는 배열에 직접 `push`하고 있었다면 그 코드를 모두 찾아 고쳐야 합니다. 바깥이 `deposit()`과 `history`(복사본)만 써 왔다면 클래스 안만 고치면 됩니다.
+
+<Layer n={4} />
+## 내부 동작: 벽은 어디에, 얼마나 튼튼한가
+
+### 장면 1. 문으로 들어온 요청만 상태를 바꿉니다
+
+Fig 2-1을 다시 보세요. `acc.deposit(50)`은 다음 순서로 일어납니다.
+
+1. 바깥 코드는 C0의 칸에 손대지 않고, 점선을 따라 `Account.prototype`의 `deposit`이라는 문을 찾습니다(1강의 메서드 탐색).
+2. 문 안쪽에서 `this`는 C0이고, 클래스 본문의 코드이므로 비공개 칸 `#balance`, `#history`에 접근할 수 있습니다.
+3. 먼저 검사(`amount <= 0`이면 거부)를 하고, 통과하면 잔액과 기록을 **같은 메서드 안에서 함께** 바꿉니다.
+4. 메서드가 끝난 순간 불변식은 다시 참입니다. 바깥은 그 사이의 어긋난 순간을 볼 수 없습니다.
+
+### 장면 2. 벽의 두 종류: private과 #
+
+TypeScript 코드는 실행되기 전에 JavaScript로 바뀝니다. 이때 타입 정보는 모두 지워집니다(타입 소거, type erasure). `private`은 타입 정보이므로 함께 지워집니다.
+
+<OopFigure model="priv" variant="ts" at="end" fig="2-2" caption="TypeScript private. 컴파일하면 private 표시가 사라져 balance는 평범한 공개 칸이 됩니다. 타입 검사를 우회한 대입이 진짜 잔액을 -1로 바꿨습니다." />
+
+`#balance`는 TypeScript가 아니라 JavaScript 자체의 문법(ES2022)이라 실행 코드에 그대로 남습니다. 엔진은 이 칸을 객체의 보통 속성 목록과 **다른 곳**에 두고, 그 클래스 본문 안의 코드만 접근하게 합니다. 그래서 `"balance"`와 `"#balance"`는 완전히 다른 이름입니다.
+
+<OopFigure model="priv" variant="hash" at="end" fig="2-3" caption="JavaScript #private. 바깥의 balance = -1은 이름만 같은 새 공개 칸을 만들었을 뿐이고, 막대가 그어진 비공개 칸 #balance는 100 그대로입니다." />
+
+### 장면 3. 벽을 뚫는 화살표
+
+칸을 `#`으로 숨겨도 끝이 아닙니다. 1강에서 배웠듯 칸에 든 것은 배열 자체가 아니라 **배열로 가는 화살표**입니다. 메서드가 그 화살표를 그대로 돌려주면, 바깥 이름이 벽 안의 배열을 직접 가리키게 됩니다.
+
+<OopFigure model="enc" variant="leak" at="h.push" fig="2-4" caption="참조 유출. getHistory가 #history의 화살표를 그대로 돌려줘, 바깥 이름 h가 계좌 내부 배열 A0을 가리킵니다(빨간 화살표). h.push가 deposit의 검사를 거치지 않고 기록을 바꿨습니다." />
+
+고치는 방법은 바깥으로 **복사본을 건네는 것**입니다. 그러면 바깥 화살표는 복사본으로 가고, 벽 안의 배열로 가는 화살표는 계좌 안에만 남습니다.
+
+<OopFigure model="enc" variant="safe" at="end" fig="2-5" caption="복사본 반환. 바깥 이름 h는 복사본 A1을 가리킵니다. A1을 아무리 바꿔도 계좌 안의 A0과 불변식은 그대로입니다." />
+
+<Callout kind="tip" title="이 강의의 점검 질문 세 가지">
+<strong>1. 칸이 벽 안에 있나?</strong> 상태를 담은 칸은 비공개로 둡니다.<br />
+<strong>2. 벽이 실행 중에도 서 있나?</strong> 바깥(다른 팀의 JavaScript, 직렬화, 디버깅 도구)까지 막아야 한다면 <code>#</code>을 씁니다.<br />
+<strong>3. 벽 밖으로 나가는 화살표가 있나?</strong> 메서드가 돌려주는 값이 내부 배열이나 객체를 가리키면, 복사본을 주거나 읽기 전용 타입으로 줍니다.
+</Callout>
+
+## 예제 1 — 기본: 약속을 지키는 계좌
+
+<div class="code-title"><span>account.ts, 기본 예제</span><span class="badge real">Node.js 22에서 실행 확인</span></div>
+
+```ts
+class Account {
+  #balance: number;
+  #history: number[] = [];
+  constructor(initial: number) {
+    if (initial < 0) throw new RangeError("초기 잔액은 0 이상이어야 합니다");
+    this.#balance = initial;
+    this.#history.push(initial);
+  }
+  deposit(amount: number) {
+    if (amount <= 0) throw new RangeError("입금액은 양수여야 합니다");
+    this.#balance += amount;
+    this.#history.push(amount);
+  }
+  withdraw(amount: number) {
+    if (amount <= 0 || amount > this.#balance) throw new RangeError("출금할 수 없는 금액입니다");
+    this.#balance -= amount;
+    this.#history.push(-amount);
+  }
+  get balance(): number { return this.#balance; }
+  get history(): readonly number[] { return [...this.#history]; }
+}
+
+const acc = new Account(100);
+acc.deposit(50);
+acc.withdraw(30);
+console.log(acc.balance, acc.history);
+acc.withdraw(500);
+```
+
+출력:
+
+```text
+120 [ 100, 50, -30 ]
+RangeError: 출금할 수 없는 금액입니다
+```
+
+<CodeWalk items={[
+  ['2–3', '#balance: number;', "벽 안쪽 칸 두 개입니다. # 이름은 이 클래스 본문 밖에서는 쓸 수조차 없습니다."],
+  ['4–8', 'constructor(initial: number)', "객체가 태어나는 순간부터 불변식을 세웁니다. 음수 잔액으로는 시작할 수 없고, 첫 기록이 잔액과 같습니다."],
+  ['9–13', 'deposit(amount: number)', "문 하나. 검사 → 잔액 변경 → 기록 추가가 한 메서드 안에 붙어 있어 서로 어긋날 수 없습니다."],
+  ['14–18', 'withdraw(amount: number)', "문 둘. 잔액보다 큰 출금을 막아 '잔액 ≥ 0'을 지킵니다. 이 검사는 이 클래스에만 있으면 됩니다."],
+  ['19', 'get balance(): number', "읽기 전용 문입니다. getter만 있고 setter가 없으므로 acc.balance = 5는 컴파일 오류 TS2540이고, 실행 중에도 TypeError입니다."],
+  ['20', 'get history(): readonly number[]', "두 겹의 보호입니다. [...] 로 복사본을 주니 바깥 변경이 안쪽에 닿지 않고, 반환 타입이 readonly라 바깥에서 push하면 컴파일 오류가 나서 실수를 일찍 알려 줍니다."],
+  ['26', 'acc.withdraw(500)', "잔액 120보다 큰 출금이라 문 안쪽 검사에서 거부됩니다. 객체는 깨진 상태로 바뀌기 전에 요청을 거절합니다."],
+]} />
+
+## 예제 2 — 함정: getter와 setter가 있다고 캡슐화가 아니다
+
+"필드는 private, 접근은 getter/setter"를 공식처럼 외우면 이런 코드가 나옵니다.
+
+<div class="code-title"><span>temperature.ts, 함정 예제</span><span class="badge real">Node.js 22에서 실행 확인</span></div>
+
+```ts
+class Temperature {
+  #celsius = 0;
+  get celsius() { return this.#celsius; }
+  set celsius(v: number) { this.#celsius = v; }
+}
+
+const t = new Temperature();
+t.celsius = -500;
+console.log(t.celsius);
+```
+
+출력:
+
+```text
+-500
+```
+
+<CodeWalk items={[
+  ['2', '#celsius = 0;', "칸은 벽 안에 있습니다. 여기까지는 좋아 보입니다."],
+  ['4', 'set celsius(v: number)', "문을 만들었지만 문 안쪽에서 아무것도 검사하지 않습니다. 벽에 문 크기만 한 구멍을 뚫은 것과 같습니다."],
+  ['8', 't.celsius = -500;', "절대영도(-273.15℃)보다 낮은 온도가 그대로 들어갑니다. 공개 필드였을 때와 결과가 똑같습니다."],
+]} />
+
+캡슐화는 "칸을 숨기는 것"이 아니라 **"객체가 자기 약속을 지킬 수 있게 하는 것"** 입니다. 고치는 방법은 둘입니다.
+
+- **문에서 검사합니다**: setter 안에서 `if (v < -273.15) throw new RangeError(…)`처럼 약속을 확인합니다.
+- **더 좋은 문을 만듭니다**: 값을 통째로 바꾸는 setter 대신 `warmBy(delta)`, `coolBy(delta)`처럼 의미 있는 동작을 공개합니다. 객체에게 값을 꺼내 와서 바깥에서 계산하지 말고, 객체에게 일을 시키라는 뜻에서 "묻지 말고 시켜라(Tell, Don't Ask)"라고 부릅니다.
+
+<Layer n={5} />
+## 경계와 실패: 실제 오류 메시지
+
+<Callout kind="error" title="TypeScript private에 바깥에서 접근 (컴파일 시)">
+<code>error TS2341: Property 'balance' is private and only accessible within class 'Account'.</code><br />
+타입 검사기가 막아 줍니다. 하지만 <code>as any</code>, 타입 검사가 없는 JavaScript 코드, <code>JSON.stringify</code>, 브라우저 개발자 도구 앞에서는 아무 힘이 없습니다(Fig 2-2).
+</Callout>
+
+<Callout kind="error" title="#private에 바깥에서 접근">
+컴파일 시: <code>error TS18013: Property '#balance' is not accessible outside class 'Account' because it has a private identifier.</code><br />
+타입 검사 없이 실행했다면: <code>SyntaxError: Private field '#balance' must be declared in an enclosing class</code><br />
+실행하기도 전에, 코드를 읽는 단계에서 거부됩니다. 이 이름은 클래스 밖에서는 문법적으로 존재하지 않습니다.
+</Callout>
+
+<Callout kind="error" title="#private 칸이 없는 객체에서 읽을 때">
+<code>TypeError: Cannot read private member #balance from an object whose class did not declare it</code><br />
+<code>equals(other: Account)</code> 같은 메서드에 계좌가 아닌 객체가 들어와 <code>other.#balance</code>를 읽은 경우입니다. 비공개 칸은 그 클래스로 만든 객체에만 있습니다. 미리 확인하려면 <code>#balance in other</code>로 검사할 수 있습니다(ES2022).
+</Callout>
+
+<Callout kind="error" title="읽기 전용 문에 대입할 때">
+컴파일 시: <code>error TS2540: Cannot assign to 'balance' because it is a read-only property.</code><br />
+실행 중(엄격 모드): <code>TypeError: Cannot set property balance of #&lt;Account&gt; which has only a getter</code><br />
+setter 없이 getter만 만든 문은 읽기만 허용합니다.
+</Callout>
+
+<Callout kind="error" title="readonly 배열을 바꾸려 할 때 (컴파일 시)">
+<code>error TS2339: Property 'push' does not exist on type 'readonly number[]'.</code><br />
+<code>readonly</code>도 타입 정보라서 실행 중에는 사라집니다. 타입 단언(<code>as number[]</code>)으로 우회하면 그대로 바뀝니다. 실행 중에도 막으려면 복사본을 주거나 <code>Object.freeze</code>를 씁니다.
+</Callout>
+
+<Layer n={6} />
+## 비교와 트레이드오프
+
+**벽을 만드는 방법들**
+
+| 방법 | 지키는 시점 | 바깥에서 우회 | JSON 직렬화 | 하위 클래스 접근 | 비용·특징 |
+|---|---|---|---|---|---|
+| 공개 필드 | 없음 | 그냥 됨 | 나옴 | 됨 | 가장 단순 |
+| TS `private` | 컴파일 시 | as any 단언이나 JS 코드로 가능 | 나옴 | 안 됨 | 실행 비용 0 |
+| TS `protected` | 컴파일 시 | 위와 같음 | 나옴 | 됨 | 3강 상속에서 다룸 |
+| JS `#` | 실행 중 | 불가능 | 안 나옴 | 안 됨 | ES2022 이상 |
+| 클로저(팩토리 함수) | 실행 중 | 불가능 | 안 나옴 | 해당 없음 | 객체마다 함수가 생김(1강의 화살표 함수 필드와 같은 비용) |
+
+**바깥에 내부 데이터를 건네는 방법들**
+
+| 방법 | 지키는 시점 | 비용 | 한계 |
+|---|---|---|---|
+| 복사본 `[...xs]` | 실행 중 | 부를 때마다 원소 수 n에 대해 O(n) | 얕은 복사. 원소가 객체면 그 객체는 공유 |
+| `readonly` 타입 | 컴파일 시 | 0 | 타입 단언으로 우회 가능 |
+| `Object.freeze` | 실행 중 | 한 번 O(n) | 얕게만 얼림. 엄격 모드에서 변경 시 TypeError |
+| 필요한 질문만 공개 (`count`, `last` 등) | 설계 | 0 | 메서드가 늘어남. 대신 내부 표현을 가장 자유롭게 바꿀 수 있음 |
+
+정답은 하나가 아닙니다. 같은 팀 안의 TypeScript 코드끼리라면 `private`과 `readonly`로 충분한 경우가 많습니다. 라이브러리처럼 모르는 사람이 쓰는 코드, 보안이 걸린 값, 직렬화로 새어 나가면 안 되는 값이라면 `#`과 복사본이 맞습니다.
+
+<Layer n={7} />
+## 실무에서는
+
+- **모든 클래스에 캡슐화가 필요하지는 않습니다.** 서버 응답을 그대로 담는 데이터 전달 객체(DTO, Data Transfer Object)는 지킬 약속이 없으니 공개 필드나 평범한 객체 타입으로 충분합니다. 지킬 **불변식이 있는 객체**(계좌, 장바구니, 예약)에 벽을 세웁니다.
+- **`#` 필드는 JSON에 나오지 않습니다.** 서버로 보내거나 저장해야 한다면 `toJSON()` 메서드를 만들어 무엇을 내보낼지 직접 정합니다. 이것도 인터페이스를 고르는 일입니다.
+- **테스트는 문으로 합니다.** 비공개 칸을 테스트에서 직접 확인하고 싶어진다면, 공개 동작으로 검증할 수 없다는 신호입니다. 내부 표현을 바꿀 때 테스트가 깨지지 않게 하려면 공개 메서드의 결과로 검증합니다.
+- **반환 타입부터 정합니다.** 메서드가 배열이나 객체를 돌려준다면 반환 타입을 `readonly T[]`나 `Readonly<T>`로 적는 습관을 들이세요. 실수로 내부를 바꾸는 코드를 컴파일 단계에서 잡아 줍니다.
+- **React에서도 같은 원리입니다.** 상태 배열을 직접 `push`하지 않고 새 배열을 만들어 넘기는 규칙은, "내가 건넨 참조로 남의 상태를 바꾸지 않는다"는 이 강의의 규칙과 뿌리가 같습니다.
+
+<Layer n={8} />
+## 더 깊이
+
+- **Parnas, 1972, "On the Criteria To Be Used in Decomposing Systems into Modules"**: 정보 은닉의 출발점이 된 논문입니다. 짧고 읽기 쉬우니 원문을 권합니다.
+- **Bertrand Meyer의 계약에 의한 설계(Design by Contract)**: 메서드마다 사전 조건, 사후 조건, 클래스 불변식을 명시하는 방법론입니다. 이 강의의 "불변식"이라는 말이 여기서 널리 퍼졌습니다.
+- **ECMAScript 명세의 Private Names**: 객체마다 [[PrivateElements]]라는 별도 목록이 있고, 클래스마다 PrivateEnvironment가 "이 본문 안에서 #balance가 어떤 비공개 이름인지"를 정합니다. 그래서 다른 클래스에 같은 이름 `#balance`가 있어도 서로 다른 칸입니다.
+- **데메테르의 법칙(Law of Demeter)**: "친구의 친구에게 말 걸지 말라". `order.customer.address.city`처럼 점을 여러 번 타고 들어가는 코드는 중간 객체들의 내부 구조에 의존하게 되어 정보 은닉을 깹니다.
+- **다음 강의(3강 상속)**: 하위 클래스는 부모의 `#` 칸에 접근할 수 없습니다. 그러면 부모와 자식 사이의 벽은 어떻게 설계해야 할까요? `protected`의 장단점과 함께 다룹니다.
+
+<Layer n={9} />
+## 실습
+
+### 실습 1. 벽에 난 구멍 찾기
+
+세 모드를 차례로 실행하면서 **불변식 검사** 상자가 언제 "깨짐"으로 바뀌는지, 그 순간 그림의 어느 화살표나 칸이 범인인지 찾아보세요.
+
+<EncWallLab />
+
+<Predict
+  label="미션 1"
+  question="'#비공개 + 참조 유출' 모드를 끝까지 실행하세요. 빨간 화살표는 어디에서 어디로 가나요?"
+  options={["acc → 계좌 C0", "h → 배열 A0 (기록)", "h → 배열 A1 (복사본)", "C0의 #history → 배열 A0"]}
+  answer={1}
+  why={[
+    "acc는 계좌 객체를 가리키는 정상적인 화살표입니다. 바깥은 객체 자체를 들고 있어도 문으로만 요청하면 됩니다.",
+    "",
+    "A1은 '복사본 반환' 모드에서만 생깁니다.",
+    "이 화살표는 벽 안쪽(계좌 자신)의 것이라 정상입니다. 문제는 같은 배열로 가는 화살표가 바깥에도 생긴 것입니다.",
+  ]}
+  hints={["벽 안쪽 칸이 가리키는 객체를 바깥 이름도 가리키고 있나요?"]}
+  explanation="바깥 이름 h가 계좌 내부의 기록 배열 A0을 직접 가리킵니다. 칸(#history)은 숨겼지만 그 칸이 가리키는 객체로 가는 길이 밖으로 새어 나간 것입니다."
+/>
+
+### 실습 2. private의 두 얼굴
+
+코드 상자가 두 개입니다. 위는 내가 쓴 TypeScript, 아래는 실제로 실행되는 JavaScript입니다. 두 번째 단계에서 2번 줄이 어떻게 바뀌는지 먼저 보세요.
+
+<PrivFacesLab />
+
+<Predict
+  label="미션 2"
+  question="실습 2를 '#private' 모드로 끝까지 실행하세요. 마지막 그림에서 계좌 C0에는 칸이 몇 개 있나요?"
+  options={["1개", "2개", "3개"]}
+  answer={1}
+  why={[
+    "바깥의 balance = -1이 아무 효과도 없었다고 생각했나요? 그림의 C0을 다시 보세요.",
+    "",
+    "getBalance는 Account.prototype에 있습니다. 인스턴스의 칸이 아닙니다.",
+  ]}
+  hints={["balance와 #balance는 같은 칸일까요?"]}
+  explanation="비공개 칸 #balance(100)와, 바깥 대입으로 새로 생긴 공개 칸 balance(-1)가 따로 있어 2개입니다. 이름이 비슷해도 다른 칸이라는 것이 #private의 핵심입니다."
+/>
+
+<Layer n={10} />
+## 이해도 평가
+
+<Predict
+  question="readonly 타입으로 배열을 건넸습니다. 출력은?"
+  lang="ts"
+  code={"class Box {\n  #items: string[] = [];\n  add(x: string) { this.#items.push(x); }\n  get items(): readonly string[] { return this.#items; }\n}\nconst b = new Box();\nb.add(\"a\");\nconst xs = b.items as string[];\nxs.push(\"b\");\nconsole.log(b.items);"}
+  options={["[ 'a' ]", "[ 'a', 'b' ]", "TypeError", "컴파일 오류로 실행되지 않음"]}
+  answer={1}
+  why={[
+    "readonly는 타입 정보입니다. 실행 중에도 배열을 지켜 줄까요?",
+    "",
+    "Object.freeze를 했다면 엄격 모드에서 TypeError가 납니다. 여기서는 얼리지 않았습니다.",
+    "as string[]이라는 타입 단언으로 readonly를 벗겨서 컴파일 오류가 나지 않습니다.",
+  ]}
+  hints={["getter가 복사본을 주나요, 원래 배열을 주나요?", "readonly는 컴파일 시점과 실행 시점 중 언제 지켜지나요?"]}
+  explanation="getter가 #items의 화살표를 그대로 돌려주므로 xs는 내부 배열을 가리킵니다. readonly는 타입 정보라 실행 중에는 사라지고, 타입 단언으로 쉽게 벗길 수 있습니다. 그래서 내부 배열에 b가 들어갑니다. 실행 중에도 지키려면 복사본을 돌려줘야 합니다."
+/>
+
+<Predict
+  label="변형 문제"
+  question="이번에는 #private 객체에 문자열 키로 접근합니다. 출력은?"
+  lang="ts"
+  code={"class Secret {\n  #code = 1234;\n}\nconst s = new Secret();\n(s as any)[\"#code\"] = 0;\nconsole.log(JSON.stringify(s), Object.keys(s));"}
+  options={["{} []", "{\"#code\":0} [ '#code' ]", "{\"#code\":1234} [ '#code' ]", "TypeError"]}
+  answer={1}
+  why={[
+    "문자열 키 대입이 아무 일도 하지 않는다고 생각했나요? 객체에는 무언가 생깁니다.",
+    "",
+    "비공개 칸 #code의 값은 직렬화에 나오지 않습니다. 나온 것은 방금 만든 칸입니다.",
+    "문자열 키 대입은 평범한 속성 대입이라 오류가 나지 않습니다.",
+  ]}
+  hints={["\"#code\"라는 문자열과 비공개 이름 #code는 같은 이름일까요?"]}
+  explanation="(s as any)['#code'] = 0은 이름이 '#code'인 평범한 공개 칸을 새로 만듭니다. 비공개 칸 #code(1234)는 따로 있고 직렬화에도 나타나지 않습니다. 실습 2의 #private 모드와 같은 원리입니다."
+/>
+
+<BugHunt
+  question="장바구니는 최대 3개까지만 담을 수 있어야 하는데, 4개 이상 담긴 장바구니가 발견됐습니다. 원인이 되는 줄을 찾으세요."
+  lang="ts"
+  code={"class Cart {\n  #items: string[] = [];\n  add(x: string) {\n    if (this.#items.length >= 3) throw new Error(\"최대 3개\");\n    this.#items.push(x);\n  }\n  getItems() {\n    return this.#items;\n  }\n}"}
+  bug={[8]}
+  why={{
+    '1': '클래스 선언 자체는 문제가 없습니다.',
+    '2': '칸을 #으로 숨긴 것은 올바릅니다.',
+    '3': 'add라는 문을 둔 것은 올바릅니다.',
+    '4': '검사는 올바르게 3개를 막습니다. 문제는 이 문을 거치지 않는 길이 있다는 것입니다.',
+    '5': 'push 자체는 검사를 통과한 뒤에만 실행되어 안전합니다.',
+    '7': '메서드를 공개한 것 자체는 문제가 아닙니다. 무엇을 돌려주는지 보세요.',
+  }}
+  hints={["바깥 코드가 add를 거치지 않고 물건을 넣을 수 있는 길이 있나요?", "getItems가 돌려주는 화살표는 어디로 가나요?"]}
+  explanation="8번 줄이 비공개 배열로 가는 화살표를 그대로 돌려줍니다. 바깥에서 cart.getItems().push(…)를 하면 add의 검사를 거치지 않고 내부 배열이 바뀝니다. 실습 1의 '참조 유출' 모드와 같은 구멍입니다."
+  fix={"    return [...this.#items];"}
+/>
+
+<Explain
+  id="oop-02-enc-vs-hiding"
+  prompt="캡슐화와 정보 은닉은 어떻게 다른가요? 계좌 예제를 써서, 둘 중 하나만 있고 다른 하나는 없는 상황을 하나씩 들어 설명해 보세요."
+  model="캡슐화는 상태와 그 상태를 바꾸는 연산을 한 객체로 묶고, 공개 메서드를 상태 변경의 유일한 통로로 만드는 설계입니다. 정보 은닉은 바뀔 가능성이 높은 결정(예: 잔액을 number로 저장할지 bigint로 저장할지, 기록을 배열에 둘지 DB에 둘지)을 숨기고 안정적인 인터페이스만 약속하는 원칙입니다. 캡슐화는 됐지만 정보 은닉이 부족한 예: 칸은 #으로 숨기고 deposit으로만 바꾸게 했지만, getHistory가 number[] 배열을 그대로 반환한다고 약속해 버리면 나중에 기록을 DB로 옮길 때 이 인터페이스를 쓰는 바깥 코드를 모두 고쳐야 합니다. 정보 은닉은 의도했지만 캡슐화가 안 된 예: 저장 방식은 문서에 '내부 구현'이라고 적어 숨기려 했지만 칸이 공개되어 있어 바깥 코드가 balance를 직접 바꿉니다."
+  checklist={[
+    "캡슐화를 '묶기 + 상태 변경 통로를 하나로'로 설명했다",
+    "정보 은닉을 '바뀔 결정을 숨기는 원칙'으로 설명했다",
+    "캡슐화만 있고 정보 은닉이 부족한 예를 들었다",
+    "정보 은닉을 의도했지만 캡슐화가 깨진 예를 들었다",
+  ]}
+/>
+
+<Quiz
+  question="온도 객체를 설계합니다. 온도는 절대영도(-273.15℃)보다 낮아지면 안 됩니다. 가장 캡슐화가 잘 된 인터페이스는?"
+  options={[
+    "공개 필드 celsius",
+    "#celsius + 검사 없는 get/set celsius",
+    "#celsius + 검사하는 warmBy(delta)·coolBy(delta)와 읽기 전용 get celsius",
+    "TypeScript private celsius + 검사 없는 setCelsius(v)",
+  ]}
+  answer={2}
+  why={[
+    "누구나 아무 값이나 쓸 수 있어 약속을 지킬 길이 없습니다.",
+    "칸은 숨겼지만 문에서 검사하지 않아 공개 필드와 결과가 같습니다(예제 2).",
+    "",
+    "벽은 컴파일 시에만 있고, 문에서도 검사하지 않습니다.",
+  ]}
+  explanation="칸은 #으로 숨기고, 의미 있는 동작만 공개하며, 그 동작 안에서 불변식을 검사합니다. 읽기는 getter로 허용하되 쓰기는 검사하는 문으로만 하게 했습니다."
+/>

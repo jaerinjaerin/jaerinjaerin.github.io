@@ -42,3 +42,13 @@
 .oop-fig figcaption b { color: var(--text); }
 @media (max-width: 767px) { .od-path { font-size: 12.5px; } .od-call { font-size: 16px; } }
 .sv-box.od-wrap { padding: 8px 6px; }
+.od-priv { fill: var(--surface-2); }
+.od-wall { fill: var(--ink); }
+.od-edge.bad { stroke: var(--err); stroke-width: 2.25; stroke-dasharray: 0; }
+.od-tip.bad { fill: var(--err); }
+.od-legend .sw.bad { border-top: 2.5px solid var(--err); }
+.od-legend .box { display: inline-block; width: 14px; height: 12px; margin-right: 4px; vertical-align: middle; background: var(--surface-2); border-left: 3px solid var(--ink); }
+.od-inv { display: grid; gap: 4px; }
+.od-inv .row { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 14px; }
+.od-inv .ok { color: var(--ok); font-weight: 700; }
+.od-inv .no { color: var(--err); font-weight: 700; }

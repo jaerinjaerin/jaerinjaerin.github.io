@@ -1,0 +1,9 @@
+---
+import '../../labs/engine/step-lab.css';
+import '../../labs/oop/object-diagram.css';
+---
+<div data-lab="enc-wall"><noscript>이 실습은 JavaScript가 필요합니다.</noscript></div>
+<script>
+  import { mountEncWallLab } from '../../labs/oop/enc-wall';
+  document.querySelectorAll<HTMLElement>('[data-lab="enc-wall"]').forEach((el) => mountEncWallLab(el));
+</script>

@@ -24,7 +24,7 @@ const orders = s.lessons.map((l) => l.order);
       </div>
       <dl class="titleblock">
         <div><dt>분야</dt><dd style="font-size:16px">{s.data.area}</dd></div>
-        <div><dt>단원</dt><dd>{s.data.units.length}</dd></div>
+        <div><dt>단원</dt><dd>{s.data.units.filter((u) => s.lessons.some((l) => l.unit === u.id)).length}</dd></div>
         <div><dt>강의</dt><dd>{s.lessons.length}</dd></div>
       </dl>
     </section>

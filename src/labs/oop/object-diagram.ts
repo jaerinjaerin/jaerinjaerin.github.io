@@ -3,7 +3,7 @@
  * 상자와 화살표로 그린다. DOM을 쓰지 않고 SVG 문자열을 돌려주므로
  * 빌드 시(Astro 그림 컴포넌트)와 실행 중(실습) 모두 같은 그림을 쓴다.
  */
-export type Row = { k: string; v?: string; ref?: string; hl?: boolean; bad?: boolean };
+export type Row = { k: string; v?: string; ref?: string; hl?: boolean; bad?: boolean; priv?: boolean; badRef?: boolean };
 export type DNode = {
   id: string;
   col: 0 | 1 | 2;
@@ -65,12 +65,13 @@ export function renderDiagram(d: Diagram, label = '객체 다이어그램'): str
     if (!n.rows.length) out.push(`<text class="od-empty" x="${p.x + 8}" y="${p.y + HEAD + 15}">비어 있음</text>`);
     n.rows.forEach((r, i) => {
       const ry = p.y + HEAD + i * ROW;
+      if (r.priv) out.push(`<rect class="od-priv" x="${p.x + 2}" y="${ry + 2}" width="${p.w - 4}" height="${ROW - 2}"/><rect class="od-wall" x="${p.x + 2}" y="${ry + 2}" width="3" height="${ROW - 2}"/>`);
       if (r.hl) out.push(`<rect class="od-rowhl" x="${p.x + 2}" y="${ry + 2}" width="${p.w - 4}" height="${ROW - 2}"/>`);
       out.push(`<text class="od-k" x="${p.x + 8}" y="${ry + 16}">${esc(r.k)}</text>`);
       if (r.ref) {
         out.push(`<circle class="od-dot${r.hl ? ' hl' : ''}" cx="${p.x + p.w - 10}" cy="${ry + 11}" r="3.5"/>`);
         const t = pos.get(r.ref);
-        if (t) arrow(p, ry + 11, t, r.hl ? 'hl' : '');
+        if (t) arrow(p, ry + 11, t, r.badRef ? 'bad' : r.hl ? 'hl' : '');
       } else if (r.v !== undefined) {
         const room = Math.floor((p.w - 14) / 7.2) - r.k.length;
         out.push(`<text class="od-v${r.bad ? ' bad' : ''}" x="${p.x + p.w - 8}" y="${ry + 16}" text-anchor="end">${esc(clip(r.v, Math.max(4, room)))}</text>`);
@@ -92,3 +93,4 @@ export function renderDiagram(d: Diagram, label = '객체 다이어그램'): str
 }
 
 export const legend = '<p class="od-legend"><span class="sw ref"></span>참조(가리킴) <span class="sw proto"></span>프로토타입 연결 <span class="sw hl"></span>이번 단계</p>';
+export const legendPriv = '<p class="od-legend"><span class="sw ref"></span>참조 <span class="sw proto"></span>프로토타입 연결 <span class="sw hl"></span>이번 단계 <span class="sw bad"></span>비공개 칸을 바깥에서 가리킴 <span class="box priv"></span>비공개 칸(#)</p>';
