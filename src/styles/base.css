@@ -91,6 +91,8 @@ html[data-theme="dark"] {
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 72px; }
+/* 더블 탭 확대 방지. 핀치 확대는 접근성을 위해 그대로 둔다(user-scalable=no 금지). 코드 블록처럼 따로 스크롤되는 영역에도 적용 */
+html, body, pre, .astro-code { touch-action: manipulation; }
 body {
   margin: 0;
   background: var(--bg);

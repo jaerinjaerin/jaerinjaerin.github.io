@@ -187,6 +187,7 @@ MDX 주의: 따옴표로 감싼 컴포넌트 속성(question="…")에서는 `\"
 - 디자인 토큰은 `src/styles/base.css`의 CSS 변수만 사용 (라이트/다크 자동 대응).
 - 360~430px 우선 → 768px → 1024px(목차 사이드바 고정). 터치 대상 44px 이상, 입력 16px 이상.
 - 가로 스크롤 금지(코드 블록 내부 스크롤은 허용). `prefers-reduced-motion` 존중.
+- 더블 탭 확대 방지: `touch-action: manipulation`(html, body, 코드 블록). 핀치 확대는 접근성을 위해 막지 않는다(`user-scalable=no`, `maximum-scale` 금지).
 - 767px 이하: 본문 15.5px, 코드 12.5px, 실습 14px. 강의 본문 표는 LessonLayout 스크립트가 열 제목(data-label)을 붙여 "행 = 카드"로 보여 준다(`table.rtable`).
 
 ## 10. 작업 순서 (지침 7번)
@@ -202,3 +203,4 @@ MDX 주의: 따옴표로 감싼 컴포넌트 속성(question="…")에서는 `\"
 - 2026-11-25 객체지향 프로그래밍(`oop`) 과목과 1강 추가. Predict·BugHunt에 `lang` 속성 추가(기본값 jsx, 기존 사용처 영향 없음), 실습 엔진 문법 강조에 Python 키워드 추가.
 - 2026-11-26 코드 언어 기준(5-1) 추가. 객체지향 1강을 TypeScript·그림 중심으로 재작성: 객체 다이어그램 렌더러(`src/labs/oop/object-diagram.ts`, SVG 문자열 → 빌드·실행 공용), 본문 그림 `OopFigure`, 실습 `CartRefsLab`·`ThisBindingLab`. 이전 실습 `CartHeapLab` 삭제. 실습 엔진 문법 강조에 TypeScript 키워드 추가.
 - 2026-12-04 객체지향 2강(캡슐화와 정보 은닉) 추가: 실습 `EncWallLab`·`PrivFacesLab`, 객체 다이어그램에 비공개 칸(#)·벽을 뚫는 참조 표시 추가, `OopFigure`가 모델 목록(cart·this·enc·priv)을 받도록 정리. 과목 페이지의 "단원" 수를 강의가 있는 단원만 세도록 수정(이전에는 과목 JSON에 정의한 단원 전체를 세어 강의 목록과 어긋남). 객체지향 과목 설명에서 Python 언급 제거.
+- 2026-12-04 모바일·태블릿 더블 탭 확대 방지(`touch-action: manipulation`), 핀치 확대는 유지.
