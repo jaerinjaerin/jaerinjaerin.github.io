@@ -1,0 +1,27 @@
+---
+/**
+ * 자료구조 본문 그림. 실습과 같은 모델(순수 함수)에서 빌드 시 SVG를 만든다.
+ * 사용: <DsFigure name="cost" fig="2-3" caption="…" />
+ * 차트는 같은 수치를 표로도 제공한다(접어 둠).
+ */
+import '../../labs/ds/ds.css';
+import { DS_FIGURES } from '../../labs/ds/figures';
+interface Props { name: string; fig: string; caption: string; }
+const { name, fig, caption } = Astro.props;
+const make = DS_FIGURES[name];
+if (!make) throw new Error(`DsFigure: 없는 그림 ${name}`);
+const { svg, table } = make();
+---
+<figure class="ds-fig" id={`fig-${fig}`}>
+  <Fragment set:html={svg} />
+  <figcaption><b>Fig {fig}.</b> {caption}</figcaption>
+  {table && (
+    <details>
+      <summary>그림의 수치를 표로 보기</summary>
+      <table>
+        <thead><tr>{table.head.map((x) => <th>{x}</th>)}</tr></thead>
+        <tbody>{table.rows.map((r) => <tr>{r.map((c) => <td>{c}</td>)}</tr>)}</tbody>
+      </table>
+    </details>
+  )}
+</figure>

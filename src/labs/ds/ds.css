@@ -39,3 +39,52 @@
   .ds-block-wrap { grid-template-columns: 48px 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .ds-cell { transition: none; } }
+
+/* 2강: 동적 배열·회계 방법 */
+.ds-arr { display: grid; gap: 4px; margin-bottom: 8px; }
+.ds-arr[data-dim="true"] { opacity: .55; }
+.ds-costbars { display: flex; align-items: flex-end; gap: 2px; height: 90px; border-bottom: 1.5px solid var(--border); }
+.ds-costbars i { flex: 1; max-width: 22px; min-height: 3px; background: var(--accent); border-radius: 3px 3px 0 0; }
+.ds-costbars i[data-big="true"] { background: var(--warn); }
+.ds-coins { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 6px; min-height: 14px; }
+.ds-coins i { width: 12px; height: 12px; border-radius: 50%; background: var(--warn); }
+.ds-coins i[data-neg="true"] { background: var(--err); }
+.ds-bank { display: flex; gap: 2px; height: 110px; }
+.ds-bank-col { flex: 1; max-width: 20px; display: grid; grid-template-rows: 1fr 1fr; }
+.ds-bank-col .pos { align-self: end; background: var(--ok); border-radius: 3px 3px 0 0; border-bottom: 1.5px solid var(--ink); }
+.ds-bank-col .neg { align-self: start; background: var(--err); border-radius: 0 0 3px 3px; }
+
+/* 본문 그림 (DsFigure) */
+.ds-fig { margin: 1.5rem 0; }
+.ds-fig svg { display: block; width: 100%; max-width: 620px; height: auto; margin: 0 auto; overflow: visible; }
+.ds-fig figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; max-width: 620px; margin-inline: auto; }
+.ds-fig figcaption b { color: var(--text); }
+.ds-fig details { max-width: 620px; margin: 6px auto 0; font-size: 14px; }
+.ds-fig details summary { cursor: pointer; color: var(--accent); min-height: 44px; display: flex; align-items: center; }
+.ds-fig table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ds-fig td, .ds-fig th { padding: 2px 8px; border-bottom: 1px solid var(--rule); text-align: right; }
+.f-t { fill: var(--text); font-size: 12px; font-family: inherit; }
+.f-t.s { font-size: 10.5px; fill: var(--muted); }
+.f-t.m { font-family: var(--mono); }
+.f-t.b { font-weight: 700; }
+.f-t.err { fill: var(--err); } .f-t.acc { fill: var(--accent); } .f-t.ok { fill: var(--ok); } .f-t.warn { fill: var(--warn); }
+.f-box { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+.f-cell { fill: var(--surface); stroke: var(--ink); stroke-width: 1.2; }
+.f-cell.empty { fill: none; stroke: var(--muted); stroke-dasharray: 3 3; }
+.f-cell.hot { fill: var(--warn-bg); stroke: var(--warn); }
+.f-cell.free { fill: none; stroke: var(--muted); stroke-dasharray: 2 4; opacity: .6; }
+.f-obj { fill: var(--surface-2, var(--surface)); stroke: var(--muted); stroke-width: 1.2; }
+.f-arrow { stroke: var(--ink); stroke-width: 1.4; fill: none; }
+.f-arrow.warn { stroke: var(--warn); stroke-width: 1.8; }
+.f-arrow.err { stroke: var(--err); stroke-width: 1.8; }
+.f-tip { fill: var(--ink); } .f-tip.warn { fill: var(--warn); } .f-tip.err { fill: var(--err); }
+.f-grid { stroke: var(--rule); stroke-width: 1; }
+.f-axis { stroke: var(--muted); stroke-width: 1.2; }
+.f-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.f-line.acc { stroke: var(--accent); } .f-line.err { stroke: var(--err); } .f-line.ok { stroke: var(--ok); }
+.f-line.ref { stroke: var(--muted); stroke-dasharray: 5 4; stroke-width: 1.5; }
+.f-bar { fill: var(--accent); } .f-bar.big { fill: var(--warn); }
+.f-dot { stroke: var(--surface); stroke-width: 2; }
+.f-dot.acc { fill: var(--accent); } .f-dot.err { fill: var(--err); } .f-dot.ok { fill: var(--ok); }
+.f-band { fill: var(--warn-bg); }
+.f-t.halo { paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }

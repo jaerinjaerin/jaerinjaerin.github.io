@@ -1,0 +1,9 @@
+---
+import '../../labs/engine/step-lab.css';
+import '../../labs/ds/ds.css';
+---
+<div data-lab="dynarray"><noscript>이 실습은 JavaScript가 필요합니다.</noscript></div>
+<script>
+  import { mountDynArrayLab } from '../../labs/ds/dynarray-lab';
+  document.querySelectorAll<HTMLElement>('[data-lab="dynarray"]').forEach((el) => mountDynArrayLab(el));
+</script>
