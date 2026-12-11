@@ -3,6 +3,7 @@
  * 색은 사이트 토큰(CSS 변수)만 쓰고, 계열은 직접 라벨 + 선 모양으로도 구분한다.
  */
 import { appendCosts, grow, simulateDyn, totalCopies, type Growth } from './dynarray-model';
+import { makeNge, ngeComparisons, simulateNge, traceBracket } from './stack-model';
 
 type Attrs = Record<string, string | number | undefined>;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -202,4 +203,150 @@ function alias(): Figure {
   return { svg: svg(420, 342, '[[0]*3]*3은 같은 행 객체를 세 번 가리키고, 리스트 컴프리헨션은 행 객체 세 개를 따로 만든다', b) };
 }
 
-export const DS_FIGURES: Record<string, () => Figure> = { layout, resize, cost, policies, measured, alias };
+
+/* ================= 3강: 스택 ================= */
+
+/** SVG 세로 스택: 바닥(y0)에서 위로 쌓는다 */
+function tower(x: number, y0: number, items: string[], o: { w?: number; hh?: number; hotTop?: string } = {}) {
+  const w = o.w ?? 40, hh = o.hh ?? 22;
+  let r = el('line', { x1: x - 4, x2: x + w + 4, y1: y0 + 2, y2: y0 + 2, class: 'f-axis', 'stroke-width': 2.5 });
+  items.forEach((t, i) => {
+    const y = y0 - (i + 1) * (hh + 2);
+    const top = i === items.length - 1;
+    r += rect(x, y, w, hh, top && o.hotTop ? `f-cell ${o.hotTop}` : 'f-cell', 2);
+    r += text(x + w / 2, y + hh / 2 + 4, t, 'm b', 'middle');
+  });
+  return r;
+}
+
+/* Fig 3-1 리스트로 만든 스택: 끝에서만 넣고 뺀다 */
+function stackEnds(): Figure {
+  let b = '';
+  const X = 36, Y = 40, W = 44;
+  const vals = ['10', '20', '30', '40'];
+  b += text(8, 18, 'stack = [10, 20, 30, 40]', 'm b');
+  vals.forEach((v, i) => { b += rect(X + i * W, Y, W, 32, 'f-cell', 0); b += text(X + i * W + W / 2, Y + 21, v, 'm b', 'middle'); b += text(X + i * W + W / 2, Y - 4, String(i), 's', 'middle'); });
+  b += rect(X + 4 * W, Y, W, 32, 'f-cell empty', 0);
+  b += text(X + 4 * W + W / 2, Y + 20, '예비', 's', 'middle');
+  // 끝(top) 쪽
+  b += arrow(X + 4 * W + 70, Y - 6, X + 4 * W + 22, Y + 10, 'ok');
+  b += text(X + 4 * W + 72, Y - 8, 'append(x)', 'm s ok');
+  b += arrow(X + 3 * W + 30, Y + 44, X + 4 * W + 70, Y + 64, 'ok');
+  b += text(X + 4 * W + 74, Y + 70, 'pop()', 'm s ok');
+  b += text(X + 3 * W + W / 2, Y + 96, 'top = 맨 끝: 다른 칸을 안 건드림, O(1)', 'b ok', 'middle');
+  // 앞쪽
+  b += text(X, Y + 128, '앞을 top으로 쓰면: insert(0, x), pop(0)', 'm s err');
+  const Y2 = Y + 140;
+  vals.forEach((v, i) => { b += rect(X + i * W, Y2, W, 32, 'f-cell hot', 0); b += text(X + i * W + W / 2, Y2 + 21, v, 'm b', 'middle'); });
+  for (let i = 0; i < 4; i++) b += arrow(X + i * W + 14, Y2 + 44, X + i * W + W + 10, Y2 + 44, 'warn');
+  b += text(X, Y2 + 70, '넣고 뺄 때마다 모든 칸을 한 칸씩 밀거나 당김, O(n)', 'b err');
+  return { svg: svg(400, 270, '리스트를 스택으로 쓸 때 끝을 top으로 하면 append와 pop이 O(1), 앞을 top으로 하면 모든 칸이 움직여 O(n)', b) };
+}
+
+/* Fig 3-2 호출 스택: factorial(3) */
+function callStack(): Figure {
+  // 순수 계산: 호출/반환 순서를 시뮬레이션
+  const frames: string[][] = []; const notes: [string, string][] = []; const isCall: boolean[] = [];
+  const st: string[] = [];
+  const call = (k: number): number => {
+    st.push(`f(${k})`); frames.push([...st]); notes.push([`f(${k})`, '호출']); isCall.push(true);
+    const r = k === 0 ? 1 : k * call(k - 1);
+    st.pop(); frames.push([...st]); notes.push([`f(${k})`, `→ ${r}`]); isCall.push(false);
+    return r;
+  };
+  call(3);
+  let b = '';
+  const colW = 52;
+  frames.forEach((fr, t) => {
+    const x = 8 + t * colW;
+    b += tower(x, 176, fr, { w: 44, hh: 24, hotTop: isCall[t] ? 'hot' : undefined });
+    b += text(x + 22, 196, notes[t][0], 'm s', 'middle');
+    b += text(x + 22, 210, notes[t][1], isCall[t] ? 's' : 's ok', 'middle');
+  });
+  b += text(8, 16, '시간 →', 's');
+  b += text(8, 32, '아래 = main에서 처음 부른 함수, 위 = 지금 실행 중인 함수', 's');
+  return { svg: svg(8 + frames.length * colW, 218, 'factorial(3)의 호출 스택: f(3), f(2), f(1), f(0)이 차례로 쌓였다가 1, 1, 2, 6을 반환하며 위에서부터 사라진다', b) };
+}
+
+/* Fig 3-3 "([)]" — 스택과 카운터의 기록 비교 */
+function bracketTrace(): Figure {
+  const s = '([)]';
+  const A = traceBracket('stack', s), B = traceBracket('counter', s);
+  let b = '';
+  const colW = 76, X = 96;
+  b += text(8, 16, `입력 "${s}"를 한 글자씩`, 'b');
+  [...s].forEach((c, i) => { b += text(X + i * colW + 22, 38, `'${c}'`, 'm b', 'middle'); });
+  b += text(8, 120, '스택', 'b'); b += text(8, 136, '종류+순서', 's');
+  A.frames.forEach((f, i) => {
+    b += tower(X + i * colW, 150, f.stack, { w: 44, hotTop: f.mark === 'bad' ? 'hot' : undefined });
+    if (f.mark === 'bad') { b += text(X + i * colW + 22, 66, `'${f.stack.at(-1)}' ≠ 짝`, 's err', 'middle'); b += text(X + i * colW + 22, 168, 'False', 'b err', 'middle'); }
+  });
+  if (A.frames.length < s.length) for (let i = A.frames.length; i < s.length; i++) b += text(X + i * colW + 22, 120, '(검사 끝)', 's', 'middle');
+  b += text(8, 208, '카운터', 'b'); b += text(8, 224, '개수만', 's');
+  B.frames.forEach((f, i) => { b += rect(X + i * colW, 196, 44, 30, 'f-cell', 2); b += text(X + i * colW + 22, 216, String(f.count), 'm b', 'middle'); });
+  b += text(X + 3 * colW + 22, 246, 'True (오답)', 'b err', 'middle');
+  b += text(X, 246, '0이 되었으니 통과?', 's');
+  return { svg: svg(400, 256, '"([)]"를 검사할 때 스택은 세 번째 글자에서 짝이 다름을 발견해 False를 내지만, 카운터는 1,2,1,0으로 끝나 True라고 잘못 답한다', b) };
+}
+
+/* Fig 3-4 단조 스택의 변화 (오큰수) */
+function monoTrace(): Figure {
+  const a = makeNge('mix', 8);
+  const steps = simulateNge('stack', a);
+  const after = steps.filter((x) => x.title.startsWith('위치'));        // push 직후
+  const pops = steps.filter((x) => x.line === 6 && x.phase.startsWith('i ='));
+  let b = '';
+  const colW = 48, X = 10;
+  b += text(8, 16, `a = [${a.join(', ')}]`, 'm b');
+  after.forEach((stp, i) => {
+    const x = X + i * colW;
+    b += text(x + 20, 38, `i=${i}`, 's', 'middle');
+    b += text(x + 20, 54, String(a[i]), 'm b acc', 'middle');
+    const popped = pops[i].state.popped;
+    if (popped.length) b += text(x + 20, 70, `pop ${popped.map((k) => a[k]).join(',')}`, 's ok', 'middle');
+    b += tower(x, 168, stp.state.stack.map((k) => String(a[k])), { w: 40, hh: 22, hotTop: 'hot' });
+  });
+  const res = steps.at(-1)!.state.res;
+  b += text(8, 192, `답: ${res.join(' ')}`, 'm b ok');
+  b += text(8, 208, '스택 안은 항상 위로 갈수록 작거나 같다 (단조 감소)', 's');
+  return { svg: svg(400, 216, `오큰수 단조 스택: 각 i에서 push 직후의 스택. 더 큰 수가 오면 작은 수들이 pop되며 답이 정해진다. 답 ${res.join(' ')}`, b) };
+}
+
+/* Fig 3-5 비교 횟수: 이중 반복 vs 단조 스택 (내림차순 = 최악) */
+function ngeCost(): Figure {
+  const N = 40;
+  const brute: [number, number][] = [[0, 0]], mono: [number, number][] = [[0, 0]];
+  for (let n = 1; n <= N; n++) { brute.push([n, ngeComparisons('brute', makeNge('desc', n))]); mono.push([n, ngeComparisons('stack', makeNge('desc', n))]); }
+  const svgStr = lineChart({ xMax: N, yMax: 800, xLabel: '원소 수 n (내림차순 입력)', yLabel: '비교 횟수', yTicks: [0, 200, 400, 600, 800], xTicks: [0, 10, 20, 30, 40],
+    series: [{ name: `이중 반복 (${brute.at(-1)![1]})`, cls: 'err', pts: brute }, { name: `단조 스택 (${mono.at(-1)![1]})`, cls: 'acc', pts: mono, dash: true }],
+    labelAt: { [`단조 스택 (${mono.at(-1)![1]})`]: [40, 90] },
+    title: `내림차순 입력에서 비교 횟수: n=40일 때 이중 반복 ${brute.at(-1)![1]}회, 단조 스택 ${mono.at(-1)![1]}회` });
+  return { svg: svgStr, table: { head: ['n', '이중 반복', '단조 스택'], rows: [5, 10, 20, 40].map((n) => [n, brute[n][1], mono[n][1]]) } };
+}
+
+/* Fig 3-6 push·pop 장부: 원소마다 push 1번, pop 최대 1번 */
+function pushPop(): Figure {
+  const a = makeNge('mix', 8);
+  const steps = simulateNge('stack', a);
+  const popAt: number[] = a.map(() => -1);
+  steps.forEach((s) => { if (s.line === 6 && s.phase.startsWith('i =')) s.state.popped.forEach((k) => { popAt[k] = s.state.i; }); });
+  const L = 70, R = 16, T = 30, rowH = 26, W = 400, n = a.length;
+  const sx = (t: number) => L + (t / n) * (W - L - R);
+  let b = '';
+  b += text(8, 16, '원소마다 스택에 머문 기간 (push → pop)', 'b');
+  for (let t = 0; t <= n; t++) b += el('line', { x1: sx(t), x2: sx(t), y1: T, y2: T + n * rowH, class: 'f-grid' });
+  a.forEach((v, k) => {
+    const y = T + k * rowH;
+    b += text(L - 8, y + 17, `a[${k}]=${v}`, 'm s', 'end');
+    const end = popAt[k] === -1 ? n : popAt[k];
+    b += el('rect', { x: sx(k) + 2, y: y + 6, width: Math.max(4, sx(end) - sx(k) - 4), height: rowH - 12, rx: 3, class: popAt[k] === -1 ? 'f-cell empty' : 'f-bar' }, el('title', {}, popAt[k] === -1 ? `a[${k}] push(i=${k}), 끝까지 남음 → 답 −1` : `a[${k}] push(i=${k}), pop(i=${popAt[k]}) → 답 ${a[popAt[k]]}`));
+    b += el('circle', { cx: sx(k) + 2, cy: y + rowH / 2, r: 4, class: 'f-dot acc' });
+    if (popAt[k] !== -1) { b += el('circle', { cx: sx(end) - 2, cy: y + rowH / 2, r: 4, class: 'f-dot ok' }); b += text(sx(end) + 6, y + 17, String(a[popAt[k]]), 'm s ok'); }
+    else b += text(sx(n) - 4, y + 17, '−1', 'm s', 'end');
+  });
+  for (let t = 0; t < n; t++) b += text(sx(t) + (sx(1) - sx(0)) / 2, T + n * rowH + 14, `i=${t}`, 's', 'middle');
+  b += text(8, T + n * rowH + 34, '● 왼쪽 점 = push, 오른쪽 점 = pop(옆 숫자가 답). 막대는 원소당 1개뿐.', 's');
+  return { svg: svg(W, T + n * rowH + 42, '원소 8개 각각이 한 번 push되고 많아야 한 번 pop된다. 막대 끝의 숫자가 그 원소의 오큰수', b) };
+}
+
+export const DS_FIGURES: Record<string, () => Figure> = { layout, resize, cost, policies, measured, alias, stackEnds, callStack, bracketTrace, monoTrace, ngeCost, pushPop };

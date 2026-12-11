@@ -1,0 +1,9 @@
+---
+import '../../labs/engine/step-lab.css';
+import '../../labs/ds/ds.css';
+---
+<div data-lab="nge"><noscript>이 실습은 JavaScript가 필요합니다.</noscript></div>
+<script>
+  import { mountNgeLab } from '../../labs/ds/stack-labs';
+  document.querySelectorAll<HTMLElement>('[data-lab="nge"]').forEach((el) => mountNgeLab(el));
+</script>

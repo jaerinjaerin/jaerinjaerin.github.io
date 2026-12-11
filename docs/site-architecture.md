@@ -1,7 +1,7 @@
 # CS Learning Lab — 사이트 구조 명세 (site-architecture.md)
 
 > 프로젝트 지침 7번 [사이트 반영]이 따르는 규칙입니다. 구조를 바꿀 때는 이 문서를 먼저 고치고 승인받습니다.
-> 최종 수정: 2026-12-07 (자료구조 2강 추가, 본문 그림 기준 6-2 추가)
+> 최종 수정: 2026-12-11 (자료구조 3강 추가)
 
 ## 1. 기술 스택
 
@@ -232,3 +232,4 @@ MDX 주의: 따옴표로 감싼 컴포넌트 속성(question="…")에서는 `\"
 - 2026-12-04 배포 후 확인 범위를 변경 종류에 따라 나눔(10절).
 - 2026-12-04 자료구조(`data-structures`) 과목과 1강(Big-O와 Python 연산의 실제 비용) 추가. 목표는 코딩테스트, 구현 언어는 Python, 메모리 내부는 시뮬레이션. 실습 `SearchCostLab`(리스트 in vs 집합 in, n에 따른 연산 횟수 그래프)·`PopFrontLab`(list.pop(0)/pop()/deque.popleft()의 칸 이동), 공통 스타일 `src/labs/ds/ds.css`. 새 라이브러리 없음.
 - 2026-12-07 자료구조 2강(배열과 동적 배열, 상환 분석) 추가: 실습 `DynArrayLab`(2배·1칸씩·CPython 규칙의 재할당)·`CoinLab`(회계 방법), 모델 `src/labs/ds/dynarray-model.ts`. 본문 그림 기준(6-2)과 그림 컴포넌트 `DsFigure` 추가(Fig 2-1~2-6). 새 라이브러리 없음.
+- 2026-12-11 자료구조 3강(스택: 괄호 검사, 호출 스택, 단조 스택) 추가: 실습 `BracketLab`(스택 vs 개수 세기)·`NgeLab`(오큰수 이중 반복 vs 단조 스택), 모델 `src/labs/ds/stack-model.ts`, 본문 그림 Fig 3-1~3-6(`DsFigure`). 새 라이브러리 없음.

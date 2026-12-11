@@ -1,0 +1,9 @@
+---
+import '../../labs/engine/step-lab.css';
+import '../../labs/ds/ds.css';
+---
+<div data-lab="bracket"><noscript>이 실습은 JavaScript가 필요합니다.</noscript></div>
+<script>
+  import { mountBracketLab } from '../../labs/ds/stack-labs';
+  document.querySelectorAll<HTMLElement>('[data-lab="bracket"]').forEach((el) => mountBracketLab(el));
+</script>

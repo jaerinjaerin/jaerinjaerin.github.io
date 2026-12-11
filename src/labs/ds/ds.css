@@ -88,3 +88,15 @@
 .f-dot.acc { fill: var(--accent); } .f-dot.err { fill: var(--err); } .f-dot.ok { fill: var(--ok); }
 .f-band { fill: var(--warn-bg); }
 .f-t.halo { paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+
+/* 3강: 스택 탑 */
+.ds-tower-wrap { display: inline-grid; justify-items: center; gap: 2px; min-width: 120px; }
+.ds-tower { display: flex; flex-direction: column-reverse; gap: 3px; min-height: 40px; justify-content: flex-start; }
+.ds-tower-cell { min-width: 88px; min-height: 30px; display: grid; place-items: center; font-family: var(--mono); font-weight: 700; border: 1.5px solid var(--border); border-radius: 3px; background: var(--surface); }
+.ds-tower-cell[data-top="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+.ds-tower-cell[data-hot="push"] { background: var(--warn-bg); }
+.ds-tower-cell[data-hot="bad"] { background: var(--err-bg); border-color: var(--err); }
+.ds-tower-empty { color: var(--muted); font-size: 13px; padding: 6px; }
+.ds-tower-base { width: 110px; border-top: 3px solid var(--ink); }
+.ds-ans { font-size: 11px; color: var(--accent); border-top: 1px solid var(--border); padding: 1px 2px; font-weight: 700; }
+.f-arrow.ok { stroke: var(--ok); stroke-width: 1.8; } .f-tip.ok { fill: var(--ok); }
